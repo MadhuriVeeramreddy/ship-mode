@@ -14,7 +14,7 @@ You need macOS, [Node.js](https://nodejs.org) 20 or newer, and the Xcode command
 tools (`xcode-select --install`, for `codesign`).
 
 ```
-git clone <this repository's URL> ship-mode
+git clone https://github.com/MadhuriVeeramreddy/ship-mode.git
 cd ship-mode
 ./run.sh
 ```
