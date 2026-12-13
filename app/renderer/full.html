@@ -1,0 +1,432 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #12131a;
+        color: #e9ebf2;
+        font:
+          13px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "SF Pro Text",
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+        user-select: none;
+        cursor: default;
+      }
+      /* The whole surface drags, so the window can be nudged if it is ever not
+         covering the screen. Controls opt back out below. */
+      body {
+        -webkit-app-region: drag;
+      }
+
+      #wrap {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        /* Everything below scales with the smaller viewport edge, so the same face
+           works covering a display and tucked into a 300px corner window. */
+        gap: clamp(10px, 3.2vmin, 30px);
+        padding: clamp(44px, 8vmin, 72px) 16px clamp(16px, 4vmin, 40px);
+      }
+
+      #phase {
+        font-size: 12px;
+        font-weight: 620;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #6f7488;
+        transition: color 300ms ease;
+      }
+      #phase.work {
+        color: #f0937f;
+      }
+      #phase.paused {
+        color: #8b8f9e;
+      }
+
+      #ring {
+        position: relative;
+        width: min(380px, 58vmin);
+        height: min(380px, 58vmin);
+        flex: none;
+      }
+      #ring svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      #ring circle {
+        fill: none;
+        stroke-linecap: round;
+      }
+      #track {
+        stroke: #1d1f2a;
+        stroke-width: 10;
+      }
+      #prog {
+        stroke: #e8503a;
+        stroke-width: 10;
+        /* No transition on the dash itself: it ticks once a second and an eased
+           dash lags visibly behind the digits. Only the colour eases. */
+        transition: stroke 300ms ease;
+      }
+      #prog.paused {
+        stroke: #8b8f9e;
+      }
+
+      #face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      /* Sized for h:mm:ss. Three hours does not fit at the old 92px inside the ring,
+         and the clamp keeps it inside the ring at every window size. */
+      #time {
+        font-size: clamp(24px, 11vmin, 68px);
+        font-weight: 250;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        transition: opacity 300ms ease;
+        white-space: nowrap;
+      }
+      #time.paused {
+        opacity: 0.45;
+      }
+      #sub {
+        font-size: clamp(10px, 2.1vmin, 13px);
+        color: #6f7488;
+        font-variant-numeric: tabular-nums;
+      }
+      #next {
+        font-size: clamp(9px, 2vmin, 12px);
+        color: #4b4f61;
+        font-variant-numeric: tabular-nums;
+        margin-top: 2px;
+      }
+
+      #blocks {
+        display: flex;
+        gap: 9px;
+      }
+      .b {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.13);
+        transition:
+          background 300ms ease,
+          transform 300ms ease;
+      }
+      .b.done {
+        background: rgba(232, 80, 58, 0.9);
+      }
+      .b.current {
+        background: #e8503a;
+        transform: scale(1.35);
+      }
+
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: clamp(5px, 1.4vmin, 9px);
+        -webkit-app-region: no-drag;
+      }
+      button {
+        padding: clamp(5px, 1.6vmin, 8px) clamp(10px, 3.4vmin, 18px);
+        border-radius: 9px;
+        border: 1px solid transparent;
+        font: inherit;
+        font-size: clamp(10px, 2.2vmin, 12px);
+        font-weight: 550;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #e8503a;
+        color: #fff;
+      }
+      button.primary:hover {
+        filter: brightness(1.1);
+      }
+      button.ghost {
+        background: transparent;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #a9aebe;
+      }
+      button.ghost:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #e3e6ef;
+      }
+      button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      /* The one number that is about the sprint rather than the block. Sits at the
+         top, away from the ring, so it reads as a heading and not as another clock. */
+      #day {
+        position: absolute;
+        top: clamp(12px, 2.4vmin, 22px);
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: clamp(12px, 3.4vmin, 30px);
+        font-weight: 620;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #5f6478;
+      }
+
+      #hint {
+        position: absolute;
+        bottom: 26px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 11px;
+        color: #4b4f61;
+      }
+      /* The hint is for the wall-sized face. In a small window it is the first thing
+         to collide with the buttons, and the controls are right there anyway. */
+      body.windowed #hint {
+        display: none;
+      }
+
+      /* Escape is the intended exit, but a hidden dock icon makes keyboard focus
+         less than certain, so there is always something to click. */
+      #controls {
+        position: absolute;
+        top: clamp(8px, 1.6vmin, 20px);
+        right: clamp(8px, 1.8vmin, 24px);
+        display: flex;
+        gap: 2px;
+        -webkit-app-region: no-drag;
+      }
+      #controls button {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        line-height: 1;
+        color: #4b4f61;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        transition:
+          background 160ms ease,
+          color 160ms ease;
+      }
+      #controls button:hover {
+        background: rgba(255, 255, 255, 0.07);
+        color: #e3e6ef;
+      }
+      #minimize {
+        /* The glyph is a minus sign, which sits high in the em box on its own. */
+        padding-bottom: 4px !important;
+        font-size: 17px !important;
+      }
+
+      /* A frameless window resizes by its edges, but only where the page is not a
+         drag region — and the body is one, so these punch four holes in it. They are
+         invisible and exist purely to hand the edges back to the window server. */
+      .gutter {
+        position: fixed;
+        -webkit-app-region: no-drag;
+        display: none;
+        z-index: 20;
+      }
+      body.windowed .gutter {
+        display: block;
+      }
+      .gutter.t { top: 0; left: 0; right: 0; height: 6px; }
+      .gutter.b { bottom: 0; left: 0; right: 0; height: 6px; }
+      .gutter.l { top: 0; bottom: 0; left: 0; width: 6px; }
+      .gutter.r { top: 0; bottom: 0; right: 0; width: 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="phase">no session</div>
+
+      <div id="ring">
+        <svg viewBox="0 0 380 380">
+          <circle id="track" cx="190" cy="190" r="176" />
+          <circle id="prog" cx="190" cy="190" r="176" />
+        </svg>
+        <div id="face">
+          <div id="time">--:--</div>
+          <div id="sub"></div>
+          <div id="next"></div>
+        </div>
+      </div>
+
+      <div id="blocks"></div>
+
+      <footer>
+        <button id="start" class="primary">Start</button>
+        <button id="pause" class="ghost">Pause</button>
+        <button id="resume" class="ghost">Resume</button>
+        <button id="stop" class="ghost">Stop</button>
+      </footer>
+    </div>
+
+    <div id="day"></div>
+
+    <div id="controls">
+      <button id="minimize" title="Minimize">−</button>
+      <button id="mode" title="Windowed">❐</button>
+      <button id="close" title="Exit full screen">✕</button>
+    </div>
+
+    <div class="gutter t"></div>
+    <div class="gutter b"></div>
+    <div class="gutter l"></div>
+    <div class="gutter r"></div>
+
+    <div id="hint">esc to exit · ⌘⌥P to pause</div>
+
+    <script>
+      const el = (id) => document.getElementById(id);
+      const phaseEl = el("phase");
+      const timeEl = el("time");
+      const subEl = el("sub");
+      const nextEl = el("next");
+      const progEl = el("prog");
+      const blocksEl = el("blocks");
+      const startBtn = el("start");
+      const pauseBtn = el("pause");
+      const resumeBtn = el("resume");
+      const stopBtn = el("stop");
+
+      const R = 176;
+      const CIRC = 2 * Math.PI * R;
+      progEl.style.strokeDasharray = CIRC;
+      progEl.style.strokeDashoffset = CIRC;
+
+      const pad = (n) => String(n).padStart(2, "0");
+
+      // h:mm:ss above an hour, mm:ss below it. The session is three hours long, so the
+      // main clock spends most of its life in the long form.
+      const clock = (ms) => {
+        const t = Math.max(0, Math.round(ms / 1000));
+        const h = Math.floor(t / 3600);
+        return h > 0
+          ? `${h}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`
+          : `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+      };
+
+      window.ship.onTick((s) => {
+        const idle = s.phase === "idle" || s.phase === "done";
+        const kind = s.phase === "work" ? "work" : "";
+
+        el("day").textContent = s.dayNumber
+          ? `day ${s.dayNumber} of ${s.sprintDays}`
+          : "";
+
+        timeEl.textContent = idle ? "--:--" : clock(s.remainingMs);
+        timeEl.classList.toggle("paused", !!s.paused);
+
+        phaseEl.className = s.paused ? "paused" : kind;
+        phaseEl.textContent = idle
+          ? s.phase === "done"
+            ? "session complete"
+            : "no session"
+          : s.paused
+            ? "paused"
+            : "focus";
+
+        // One ring for the whole session, drawn against its full length.
+        const frac =
+          idle || !s.sessionMs
+            ? 0
+            : Math.min(1, Math.max(0, s.remainingMs / s.sessionMs));
+        progEl.style.strokeDashoffset = CIRC * (1 - frac);
+        progEl.className = s.paused ? "paused" : kind;
+
+        const doneMin = Math.round(s.focusMs / 60000);
+        subEl.textContent =
+          idle && !s.focusMs ? "" : `${doneMin} min logged today`;
+
+        nextEl.textContent =
+          idle || s.paused || s.nextCheckInMs == null
+            ? ""
+            : `next check-in in ${clock(s.nextCheckInMs)}`;
+
+        if (blocksEl.children.length !== s.blocks) {
+          blocksEl.innerHTML = "";
+          for (let i = 0; i < s.blocks; i++) {
+            const d = document.createElement("span");
+            d.className = "b";
+            blocksEl.appendChild(d);
+          }
+        }
+        [...blocksEl.children].forEach((d, i) => {
+          d.classList.toggle("done", i < s.blocksDone);
+          d.classList.toggle("current", !idle && i === s.blocksDone);
+        });
+
+        // Pause and Resume are both always on screen, one of them live, so the control
+        // you want is always in the same place rather than swapping under the cursor.
+        startBtn.disabled = !idle;
+        pauseBtn.disabled = idle || s.paused;
+        resumeBtn.disabled = idle || !s.paused;
+        stopBtn.disabled = idle;
+      });
+
+      startBtn.addEventListener("click", () => window.ship.startSession());
+      pauseBtn.addEventListener("click", () => window.ship.pauseSession());
+      resumeBtn.addEventListener("click", () => window.ship.resumeSession());
+      stopBtn.addEventListener("click", () => window.ship.stopSession());
+
+      // --- window controls ---------------------------------------------------
+
+      let windowed = false;
+      const modeBtn = el("mode");
+
+      window.ship.onFullMode((m) => {
+        windowed = !!m.windowed;
+        document.body.classList.toggle("windowed", windowed);
+        // ⛶ offers the display-covering shape, ❐ offers the small one, so the glyph
+        // always shows where the button takes you rather than where you already are.
+        modeBtn.textContent = windowed ? "⛶" : "❐";
+        modeBtn.title = windowed ? "Cover the screen" : "Windowed";
+      });
+
+      el("minimize").addEventListener("click", () => window.ship.minimizeFull());
+      modeBtn.addEventListener("click", () => window.ship.setFullWindowed(!windowed));
+
+      // Esc is the way out: the menu bar is hidden while this is up, so the tray
+      // checkbox that opened it is not reachable.
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") window.ship.exitFull();
+        if (e.key === "m" && e.metaKey) {
+          e.preventDefault();
+          window.ship.minimizeFull();
+        }
+      });
+      el("close").addEventListener("click", () => window.ship.exitFull());
+    </script>
+  </body>
+</html>

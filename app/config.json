@@ -1,0 +1,76 @@
+{
+  "sprintStart": null,
+  "sprintDays": 30,
+
+  "sessionMinutes": 180,
+  "checkInMinutes": 25,
+
+  "autoStart": false,
+  "startPromptAt": null,
+  "remindLaterMinutes": 15,
+  "maxStartReminders": 3,
+
+  "entryTimeoutSeconds": 45,
+
+  "rolloverHour": 4,
+  "showPill": false,
+  "showFull": true,
+
+  "questions": {
+    "checkIns": [
+      {
+        "id": "b1",
+        "text": "Did that first 25 land?",
+        "options": ["shipped", "stuck", "drifted"]
+      },
+      {
+        "id": "b2",
+        "text": "What is the one thing to finish before I'm back?",
+        "input": true,
+        "placeholder": "one line"
+      },
+      {
+        "id": "b3",
+        "text": "Halfway. Still the same thing, or something new?",
+        "options": ["same", "new"],
+        "input": true,
+        "placeholder": "what it is now"
+      },
+      {
+        "id": "b4",
+        "text": "Anything you are avoiding right now?",
+        "input": true,
+        "skippable": true,
+        "placeholder": "or skip"
+      },
+      {
+        "id": "b5",
+        "text": "What ships today, even if nothing else does?",
+        "input": true,
+        "placeholder": "one line"
+      },
+      {
+        "id": "b6",
+        "text": "Half an hour left. What can you actually close?",
+        "input": true,
+        "placeholder": "one line"
+      }
+    ],
+    "stuck": {
+      "id": "stuck",
+      "text": "What is the smallest next step?",
+      "input": true,
+      "placeholder": "smallest thing that moves it"
+    },
+    "start": {
+      "id": "start",
+      "text": "Three hours?"
+    },
+    "end": {
+      "id": "end",
+      "text": "What did the three hours actually produce?",
+      "input": true,
+      "placeholder": "one line"
+    }
+  }
+}

@@ -1,0 +1,204 @@
+/* The window is transparent and click-through-looking: only the card and the character paint. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  user-select: none;
+}
+
+#stage { position: relative; width: 100%; height: 100%; }
+
+/* The character sits bottom-right and bleeds off the right edge, so the fly-in reads
+   as coming from off screen rather than popping in at a window boundary. */
+#character {
+  position: absolute;
+  right: -40px;
+  bottom: -18px;
+  width: 460px;
+  height: 259px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* The built-in stand-in: a small comet that streaks in from the right, bobs while the
+   card is up, and streaks out to the left. The fly-in runs exactly as long as
+   fly-in.webm (FLY_IN_MS in main.js), because the card's timeout is measured from it. */
+#sprite {
+  position: absolute;
+  right: 150px;
+  bottom: 118px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  pointer-events: none;
+}
+#sprite .orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fff 0, #ffd9cf 16%, #e8503a 52%, rgba(232, 80, 58, 0) 72%);
+  filter: drop-shadow(0 0 12px rgba(232, 80, 58, 0.75));
+}
+#sprite .tail {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 130px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255, 190, 170, 0.75), rgba(232, 80, 58, 0));
+  transform-origin: left center;
+  transform: scaleX(0.2);
+}
+
+#sprite.in    { animation: sprite-in 2880ms cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+#sprite.in .tail { animation: tail-in 2880ms cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+#sprite.hover { opacity: 1; animation: sprite-hover 2.4s ease-in-out infinite; }
+#sprite.out   { animation: sprite-out 1100ms cubic-bezier(0.55, 0, 0.8, 0.4) both; }
+#sprite.out .tail { animation: tail-out 1100ms ease-in both; }
+
+@keyframes sprite-in {
+  0%   { opacity: 1; transform: translate(260px, 46px) scale(0.55); }
+  60%  { opacity: 1; transform: translate(-10px, -3px) scale(1.04); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes tail-in {
+  0%   { transform: scaleX(1.5); }
+  100% { transform: scaleX(0.2); }
+}
+@keyframes sprite-hover {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes sprite-out {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 1; transform: translate(-560px, -40px) scale(0.7); }
+}
+@keyframes tail-out {
+  0%   { transform: scaleX(0.2); }
+  100% { transform: scaleX(1.6); }
+}
+
+#card {
+  position: absolute;
+  left: 0;
+  bottom: 34px;
+  width: 286px;
+  padding: 14px 16px 13px;
+  border-radius: 14px;
+  background: rgba(22, 23, 30, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  color: #eceef4;
+  backdrop-filter: blur(18px) saturate(130%);
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+#card.hidden {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  pointer-events: none;
+}
+
+#meta {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7f8496;
+  margin-bottom: 5px;
+}
+
+#question {
+  font-size: 14px;
+  font-weight: 590;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: #f4f5f9;
+}
+
+#options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#options:empty { display: none; }
+
+.chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cfd3e0;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.chip:hover { background: rgba(255, 255, 255, 0.10); }
+.chip.on {
+  background: #e8503a;      /* the accent */
+  border-color: #e8503a;
+  color: #fff;
+}
+
+#answer {
+  display: none;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.28);
+  color: #f2f4f9;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  user-select: text;
+  cursor: text;
+}
+#answer.show { display: block; }
+#answer:focus { border-color: rgba(232, 80, 58, 0.75); background: rgba(0, 0, 0, 0.4); }
+#answer::placeholder { color: #666c80; }
+
+#actions { display: flex; gap: 7px; margin-top: 11px; align-items: center; }
+#actions:empty { display: none; }
+
+button {
+  padding: 5px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: filter 120ms ease, background 120ms ease;
+}
+button.primary { background: #e8503a; color: #fff; }
+button.primary:hover { filter: brightness(1.1); }
+button.ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #a9aebe;
+}
+button.ghost:hover { background: rgba(255, 255, 255, 0.07); color: #dfe3ee; }
+
+/* Thin bar showing how long before she leaves on her own. */
+#fuse {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 7px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+#fuse-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: rgba(232, 80, 58, 0.55);
+  transform-origin: left center;
+}

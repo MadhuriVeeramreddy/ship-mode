@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="entry.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <video id="character" muted playsinline></video>
+      <!-- Built-in stand-in, used when app/assets has no character clips. -->
+      <div id="sprite"><span class="tail"></span><span class="orb"></span></div>
+
+      <div id="card" class="hidden">
+        <div id="meta"></div>
+        <div id="question"></div>
+        <div id="options"></div>
+        <input id="answer" type="text" spellcheck="false" autocomplete="off" />
+        <div id="actions"></div>
+        <div id="fuse"><span id="fuse-bar"></span></div>
+      </div>
+    </div>
+    <script src="entry.js"></script>
+  </body>
+</html>

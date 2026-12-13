@@ -1,0 +1,16 @@
+{
+  "name": "ship-mode",
+  "productName": "Ship Mode",
+  "version": "0.2.0",
+  "description": "A 3 hour focus session that stays off screen. A small character flies in every 25 minutes, asks one thing, and leaves.",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/session.test.js && node test/store.test.js"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7"
+  },
+  "license": "MIT",
+  "private": true
+}
